@@ -1,7 +1,7 @@
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
-    style::Stylize,
+    style::{Style, Stylize},
     widgets::{Block, Borders, Paragraph, StatefulWidget, Widget},
 };
 
@@ -24,9 +24,11 @@ impl StatefulWidget for &Footer {
         let _ = buffer;
         let _ = state;
 
-        let border = Block::new().borders(Borders::TOP).dark_gray();
+        let border = Block::new()
+            .borders(Borders::TOP)
+            .border_style(Style::new().dark_gray());
 
-        let content = Paragraph::new("[Esc] Quit").block(border);
+        let content = Paragraph::new("[Esc] Quit").block(border).dark_gray();
         content.render(area, buffer);
     }
 }

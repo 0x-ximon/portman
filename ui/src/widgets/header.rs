@@ -1,11 +1,16 @@
 use ratatui::{
     buffer::Buffer,
     layout::{Constraint, Direction, Flex, Layout, Rect},
-    style::Stylize,
+    style::{Style, Stylize},
     widgets::{Block, Borders, Padding, Paragraph, StatefulWidget, Widget},
 };
 
-use crate::{configs::APP_VERSION, meta::Route, state::State, widgets::router::Router};
+use crate::{
+    configs::APP_VERSION,
+    meta::{Action, Route},
+    state::State,
+    widgets::router::Router,
+};
 
 #[derive(Debug)]
 pub struct Header {
@@ -25,9 +30,9 @@ impl StatefulWidget for &Header {
 
     fn render(self, area: Rect, buffer: &mut Buffer, state: &mut Self::State) {
         let block = Block::new()
-            .padding(Padding::symmetric(2, 0))
             .borders(Borders::BOTTOM)
-            .dark_gray();
+            .padding(Padding::symmetric(2, 0))
+            .border_style(Style::new().dark_gray());
 
         match state.route {
             Route::Auth => {
@@ -43,11 +48,17 @@ impl StatefulWidget for &Header {
                     .left_aligned()
                     .render(layout[0], buffer);
 
-                let text = "Signed Out";
-                Paragraph::new(text)
-                    .dark_gray()
+                let hovered = state.hovered == Some(Action::Register);
+                let style = match hovered {
+                    true => Style::new(),
+                    false => Style::new().dark_gray(),
+                };
+                Paragraph::new("Register")
+                    .style(style)
                     .right_aligned()
                     .render(layout[1], buffer);
+
+                state.hitboxes.push((layout[1], Action::Register));
             }
 
             Route::Home => todo!(),

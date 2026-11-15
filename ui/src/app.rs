@@ -103,10 +103,11 @@ impl App {
         match action {
             Action::Authenticate => {
                 let service = AuthService::new();
-                if let Ok(user) = service.initialize() {
+                if let Ok(user) = service.authenticate() {
                     println!("{:?}", user);
                 }
             }
+            Action::Register => {}
         }
     }
 

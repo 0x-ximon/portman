@@ -63,13 +63,11 @@ impl StatefulWidget for &AuthWidget {
             false => Style::new().on_light_blue(),
         };
 
-        let button = Paragraph::new("\nAuthenticate with Passkey")
-            .style(style)
-            .centered();
+        let authenticate = Paragraph::new("\nAuthenticate").style(style).centered();
 
         (&self.heading).render(layout[0], buffer);
         (&self.subheading).render(layout[1], buffer);
-        (button).render(layout[3], buffer);
+        (authenticate).render(layout[3], buffer);
 
         state.hitboxes.push((layout[3], Action::Authenticate));
         block.render(area, buffer);

@@ -10,7 +10,11 @@ impl AuthService {
         Self {}
     }
 
-    pub fn initialize(self: &Self) -> Result<User> {
+    pub fn register(self: &Self) -> Result<User> {
+        Err(anyhow!("Unimplemented"))
+    }
+
+    pub fn authenticate(self: &Self) -> Result<User> {
         Err(anyhow!("Unimplemented"))
     }
 }

@@ -4,6 +4,7 @@ pub struct User {}
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Action {
     Authenticate,
+    Register,
 }
 
 #[derive(Debug)]
