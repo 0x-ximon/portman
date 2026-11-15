@@ -9,14 +9,14 @@ use ratatui::{
 use crate::{meta::Action, state::State};
 
 #[derive(Debug)]
-pub struct Authenticator {
+pub struct AuthWidget {
     heading: Text<'static>,
     subheading: Text<'static>,
 }
 
 use crate::configs::LOGO;
 
-impl Authenticator {
+impl AuthWidget {
     pub fn new() -> Self {
         let heading = Text::from("Portman signs you in with a passkey").centered();
         let subheading = Text::from("This will redirect you to your browser.")
@@ -38,7 +38,7 @@ impl Authenticator {
     }
 }
 
-impl StatefulWidget for &Authenticator {
+impl StatefulWidget for &AuthWidget {
     type State = State;
 
     fn render(self, area: Rect, buffer: &mut Buffer, state: &mut Self::State) {
@@ -63,7 +63,7 @@ impl StatefulWidget for &Authenticator {
             false => Style::new().on_light_blue(),
         };
 
-        let button = Paragraph::new("\nSign in with Passkey")
+        let button = Paragraph::new("\nAuthenticate with Passkey")
             .style(style)
             .centered();
 

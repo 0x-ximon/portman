@@ -6,20 +6,20 @@ use ratatui::{
 
 use crate::{
     state::State,
-    widgets::{authenticator::Authenticator, banner::Banner},
+    widgets::{auth_widget::AuthWidget, banner::Banner},
 };
 
 #[derive(Debug)]
 pub struct AuthScreen {
     banner: Banner,
-    authenticator: Authenticator,
+    authenticator: AuthWidget,
 }
 
 impl AuthScreen {
     pub fn new() -> Self {
         Self {
             banner: Banner::new(),
-            authenticator: Authenticator::new(),
+            authenticator: AuthWidget::new(),
         }
     }
 }

@@ -1,4 +1,4 @@
-pub mod authenticator;
+pub mod auth_widget;
 pub mod banner;
 pub mod body;
 pub mod footer;

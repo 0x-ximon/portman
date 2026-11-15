@@ -16,6 +16,7 @@ use crate::{
     events::{Event, Events},
     meta::Action,
     model::Model,
+    services::auth_service::AuthService,
     state::State,
 };
 
@@ -100,7 +101,12 @@ impl App {
 
     fn execute(&self, action: Action) {
         match action {
-            Action::Authenticate => {}
+            Action::Authenticate => {
+                let service = AuthService::new();
+                if let Ok(user) = service.initialize() {
+                    println!("{:?}", user);
+                }
+            }
         }
     }
 
