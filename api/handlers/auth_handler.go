@@ -1,7 +1,7 @@
 package handlers
 
 import (
-	"encoding/json"
+	"fmt"
 	"net/http"
 
 	"github.com/0x-ximon/portman/api/repositories"
@@ -16,57 +16,51 @@ type AuthHandler struct {
 	cacher *services.CacheService
 }
 
+// Initiate is used for passkey verification. Create an auth session and sends a URL to be
+// opened in a browser.
 func (h *AuthHandler) Initiate(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	repo := repositories.New(h.db)
 	logger := services.GetLogger(ctx)
 
-	type Credentials struct {
-		EmailAddress string `json:"email_address"`
-		Password     string `json:"password"`
-	}
-
-	var params Credentials
-	if err := json.NewDecoder(r.Body).Decode(&params); err != nil {
-		logger.Warn("failed to decode login body", "error", err)
-		SendFailure(w, http.StatusBadRequest, codeBadRequest, "Invalid request format")
-		return
-	}
-
-	user, err := repo.FindUserByEmail(ctx, params.EmailAddress)
+	session, err := services.GenerateSecret()
 	if err != nil {
-		logger.Warn("failed to get user", "email", params.EmailAddress, "error", err)
-		SendFailure(w, http.StatusUnauthorized, codeUnauthorized, "invalid credentials")
+		logger.Error("secret generation failed", "error", err)
+		SendFailure(w, http.StatusInternalServerError, codeInternal, "Something Went Wrong")
 		return
 	}
 
-	if !services.ValidateHash(params.Password, user.Password) {
-		logger.Warn("invalid login attempt", "email", params.EmailAddress)
-		SendFailure(w, http.StatusUnauthorized, codeUnauthorized, "invalid credentials")
+	url, err := services.GenerateURL(session)
+	if err != nil {
+		logger.Error("session generation failed", "error", err)
+		SendFailure(w, http.StatusInternalServerError, codeInternal, "Something Went Wrong")
 		return
+
 	}
 
 	otp, err := services.GenerateOTP(6)
 	if err != nil {
 		logger.Error("otp generation failed", "error", err)
-		SendFailure(w, http.StatusInternalServerError, codeInternal, "An unexpected error occurred")
+		SendFailure(w, http.StatusInternalServerError, codeInternal, "Something Went Wrong")
 		return
 	}
 
-	if err := h.mailer.SendOTP(params.EmailAddress, otp); err != nil {
-		logger.Error("email delivery failed", "user_id", params.EmailAddress, "error", err)
-		SendFailure(w, http.StatusInternalServerError, codeInternal, "Failed to send verification code")
+	err = h.cacher.Set(ctx, session, otp)
+	if err != nil {
+		logger.Error("cacher set otp failed", "error", err)
+		SendFailure(w, http.StatusInternalServerError, codeInternal, "Something Went Wrong")
 		return
 	}
 
-	if err := h.cacher.StoreOTP(ctx, params.EmailAddress, otp); err != nil {
-		logger.Error("cache storage failed", "email_address", params.EmailAddress, "error", err)
-		SendFailure(w, http.StatusInternalServerError, codeInternal, "An unexpected error occurred")
-		return
+	type Result struct {
+		Session string `json:"session"`
+		URL     string `json:"url"`
+		OTP     string `json:"otp"`
 	}
 
-	logger.Info("otp sent successfully", "email_address", params.EmailAddress)
-	SendSuccess(w, nil)
+	result := Result{Session: session, URL: url.String(), OTP: otp}
+	logger.Info("authentication initiated successfully", "session", session)
+	SendSuccess(w, result)
+
 }
 
 func (h *AuthHandler) Validate(w http.ResponseWriter, r *http.Request) {
@@ -74,59 +68,58 @@ func (h *AuthHandler) Validate(w http.ResponseWriter, r *http.Request) {
 	repo := repositories.New(h.db)
 	logger := services.GetLogger(ctx)
 
-	type Credentials struct {
-		EmailAddress string `json:"email_address"`
-		OTP          string `json:"otp"`
-	}
+	_ = repo
+	_ = logger
 
-	var params Credentials
-	if err := json.NewDecoder(r.Body).Decode(&params); err != nil {
-		logger.Warn("failed to decode login body", "error", err)
-		SendFailure(w, http.StatusBadRequest, codeBadRequest, "Invalid request format")
-		return
-	}
+	fmt.Println("Validating")
 
-	otp, err := h.cacher.RetrieveOTP(ctx, params.EmailAddress)
-	if err != nil {
-		logger.Error("cache storage retrieval failed", "email_address", params.EmailAddress, "error", err)
-		SendFailure(w, http.StatusInternalServerError, codeInternal, "An unexpected error occurred")
-		return
-	}
-
-	if otp != params.OTP {
-		logger.Warn("invalid otp verification attempt", "email_address", params.EmailAddress, "otp", params.OTP)
-		SendFailure(w, http.StatusUnauthorized, codeUnauthorized, "Invalid OTP")
-		return
-	}
-
-	user, err := repo.FindUserByEmail(ctx, params.EmailAddress)
-	if err != nil {
-		logger.Warn("failed to get user", "email", params.EmailAddress, "error", err)
-		SendFailure(w, http.StatusUnauthorized, codeUnauthorized, "invalid credentials")
-		return
-	}
-
-	jwt, err := services.GenerateJWT(&user)
-	if err != nil {
-		logger.Error("failed to generate jwt", "error", err)
-		SendFailure(w, http.StatusInternalServerError, codeInternal, "An unexpected error occurred")
-		return
-	}
-
-	if err := h.cacher.DeleteOTP(ctx, params.EmailAddress); err != nil {
-		logger.Error("failed to delete otp", "email_address", params.EmailAddress, "error", err)
-		SendFailure(w, http.StatusInternalServerError, codeInternal, "An unexpected error occurred")
-		return
-	}
-
-	type Result struct {
-		ID  uuid.UUID `json:"id"`
-		JWT string    `json:"jwt"`
-	}
-
-	result := Result{ID: user.ID, JWT: jwt}
-	logger.Info("otp verified successfully", "email_address", params.EmailAddress)
-	SendSuccess(w, result)
+	// type Credentials struct {
+	// 	EmailAddress string `json:"email_address"`
+	// 	OTP          string `json:"otp"`
+	// }
+	//
+	// var params Credentials
+	// if err := json.NewDecoder(r.Body).Decode(&params); err != nil {
+	// 	logger.Warn("failed to decode login body", "error", err)
+	// 	SendFailure(w, http.StatusBadRequest, codeBadRequest, "Invalid request format")
+	// 	return
+	// }
+	//
+	//
+	// if otp != params.OTP {
+	// 	logger.Warn("invalid otp verification attempt", "email_address", params.EmailAddress, "otp", params.OTP)
+	// 	SendFailure(w, http.StatusUnauthorized, codeUnauthorized, "Invalid OTP")
+	// 	return
+	// }
+	//
+	// user, err := repo.FindUserByEmail(ctx, params.EmailAddress)
+	// if err != nil {
+	// 	logger.Warn("failed to get user", "email", params.EmailAddress, "error", err)
+	// 	SendFailure(w, http.StatusUnauthorized, codeUnauthorized, "invalid credentials")
+	// 	return
+	// }
+	//
+	// jwt, err := services.GenerateJWT(&user)
+	// if err != nil {
+	// 	logger.Error("failed to generate jwt", "error", err)
+	// 	SendFailure(w, http.StatusInternalServerError, codeInternal, "An unexpected error occurred")
+	// 	return
+	// }
+	//
+	// if err := h.cacher.Rid(ctx, params.EmailAddress); err != nil {
+	// 	logger.Error("failed to delete otp", "email_address", params.EmailAddress, "error", err)
+	// 	SendFailure(w, http.StatusInternalServerError, codeInternal, "An unexpected error occurred")
+	// 	return
+	// }
+	//
+	// type Result struct {
+	// 	ID  uuid.UUID `json:"id"`
+	// 	JWT string    `json:"jwt"`
+	// }
+	//
+	// result := Result{ID: user.ID, JWT: jwt}
+	// logger.Info("otp verified successfully", "email_address", params.EmailAddress)
+	// SendSuccess(w, result)
 }
 
 func (h *AuthHandler) Exchange(w http.ResponseWriter, r *http.Request) {
