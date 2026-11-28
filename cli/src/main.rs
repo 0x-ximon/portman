@@ -10,7 +10,6 @@ use crate::events::Events;
 
 mod app;
 mod configs;
-mod contracts;
 mod events;
 mod meta;
 mod model;

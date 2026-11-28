@@ -11,6 +11,3 @@ build:
 
 test:
     @cargo test
-
-generate:
-    @forge bind --module --select PortmanAccount --select PortmanManager --root ../base --bindings-path ./src/contracts --overwrite
