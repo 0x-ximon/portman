@@ -1,8 +1,8 @@
 version: "2"
 sql:
   - engine: "postgresql"
-    queries: "data/queries"
-    schema: "data/migrations"
+    queries: "database/queries"
+    schema: "database/migrations"
 
     gen:
       go:
