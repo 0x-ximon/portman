@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -68,8 +69,8 @@ func GenerateJWT(user *repositories.User) (string, error) {
 }
 
 func ValidateJWT(tokenString string) (*Claims, error) {
-	jwtKey := os.Getenv("JWT_SECRET")
-	if jwtKey == "" {
+	jwtKey, ok := os.LookupEnv("JWT_SECRET")
+	if !ok {
 		return nil, fmt.Errorf("JWT_SECRET environment variable not set")
 	}
 
@@ -90,8 +91,8 @@ func ValidateJWT(tokenString string) (*Claims, error) {
 }
 
 func GenerateKey(email string) (string, error) {
-	secret := os.Getenv("SYSTEM_SECRET")
-	if secret == "" {
+	secret, ok := os.LookupEnv("SYSTEM_SECRET")
+	if !ok {
 		return "", fmt.Errorf("SYSTEM_SECRET environment variable not set")
 	}
 
@@ -99,6 +100,35 @@ func GenerateKey(email string) (string, error) {
 	h.Write([]byte(email))
 
 	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+func GenerateSecret() (string, error) {
+	b := make([]byte, 32)
+	_, err := rand.Read(b)
+	if err != nil {
+		return "", err
+	}
+
+	return hex.EncodeToString(b), nil
+}
+
+func GenerateURL(session string) (*url.URL, error) {
+	base, ok := os.LookupEnv("BASE")
+	if !ok {
+		return nil, fmt.Errorf("BASE is not set")
+	}
+
+	path, err := url.JoinPath(base, "auth", session)
+	if err != nil {
+		return nil, err
+	}
+
+	url, err := url.Parse(path)
+	if err != nil {
+		return nil, err
+	}
+
+	return url, nil
 }
 
 func HashPassword(password string) (string, error) {

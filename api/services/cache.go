@@ -34,8 +34,8 @@ func NewCacheService() (*CacheService, error) {
 	return &CacheService{client: redis.NewClient(opt)}, nil
 }
 
-func (c *CacheService) StoreOTP(ctx context.Context, key string, otp string) error {
-	err := c.client.Set(ctx, key, otp, 30*time.Minute).Err()
+func (c *CacheService) Set(ctx context.Context, key string, value string) error {
+	err := c.client.Set(ctx, key, value, 30*time.Minute).Err()
 	if err != nil {
 		return err
 	}
@@ -43,7 +43,7 @@ func (c *CacheService) StoreOTP(ctx context.Context, key string, otp string) err
 	return nil
 }
 
-func (c *CacheService) RetrieveOTP(ctx context.Context, key string) (string, error) {
+func (c *CacheService) Get(ctx context.Context, key string) (string, error) {
 	otp, err := c.client.Get(ctx, key).Result()
 	if err != nil {
 		return "", err
@@ -52,7 +52,7 @@ func (c *CacheService) RetrieveOTP(ctx context.Context, key string) (string, err
 	return otp, nil
 }
 
-func (c *CacheService) DeleteOTP(ctx context.Context, key string) error {
+func (c *CacheService) Rid(ctx context.Context, key string) error {
 	err := c.client.Del(ctx, key).Err()
 	if err != nil {
 		return err
