@@ -1,4 +1,5 @@
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const API_URL: &str = "https://portman.ximon.dev";
 
 pub const LOGO: &str = r#"
 ██████╗  ██████╗ ██████╗ ████████╗███╗   ███╗ █████╗ ███╗   ██╗
