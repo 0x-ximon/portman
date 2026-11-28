@@ -1,14 +1,8 @@
-use std::env;
-
 use anyhow::{anyhow, Ok, Result};
-use serde::Deserialize;
 
-use crate::{
-    configs::API_URL, contracts::portman_account::PortmanAccount::PortmanAccountCalls::initialize,
-    meta::User,
-};
+use crate::meta::User;
 
-#[derive(Deserialize, Debug)]
+#[derive(Debug)]
 struct InitiateResponse {
     session: String,
     url: String,
@@ -24,11 +18,11 @@ impl AuthService {
     }
 
     fn initiate(self: &Self) -> Result<InitiateResponse> {
-        let api_url = env::var("API_URL").unwrap_or(API_URL.to_string());
-        let body = reqwest::blocking::get(api_url + "/auth/initiate")?.text()?;
+        // let api_url = env::var("API_URL").unwrap_or(API_URL.to_string());
+        // let body = reqwest::blocking::get(api_url + "/auth/initiate")?.text()?;
 
-        let response = serde_json::from_str::<InitiateResponse>(&body)?;
-        Ok(response)
+        // let response = serde_json::from_str::<InitiateResponse>(&body)?;
+        Err(anyhow!("Unimplemented"))
     }
 
     pub fn register(self: &Self) -> Result<User> {
