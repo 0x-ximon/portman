@@ -1,0 +1,6 @@
+[package]
+name = "meta"
+type = "bin"
+authors = [""]
+
+[dependencies]
