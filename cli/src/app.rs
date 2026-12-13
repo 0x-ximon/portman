@@ -11,9 +11,11 @@ use ratatui::{
     },
     layout::Position,
 };
+use tracing::{error, info};
 
 use crate::{
     events::{Event, Events},
+    logger::Logger,
     meta::Action,
     model::Model,
     services::auth_service::AuthService,
@@ -27,11 +29,12 @@ pub struct App {
     model: Model,
     state: State,
     events: Events,
+    logger: Logger,
     terminal: Terminal,
 }
 
 impl App {
-    pub fn new(terminal: Terminal, events: Events) -> Self {
+    pub fn new(terminal: Terminal, events: Events, logger: Logger) -> Self {
         let model = Model::new();
         let state = State::new();
 
@@ -39,6 +42,7 @@ impl App {
             model,
             state,
             events,
+            logger,
             terminal,
         }
     }
@@ -103,8 +107,13 @@ impl App {
         match action {
             Action::Authenticate => {
                 let service = AuthService::new();
-                if let Ok(user) = service.authenticate() {
-                    println!("{:?}", user);
+                match service.authenticate() {
+                    Ok(user) => {
+                        info!(user = ?user);
+                    }
+                    Err(ref err) => {
+                        error!(error = ?err);
+                    }
                 }
             }
             Action::Register => {}
